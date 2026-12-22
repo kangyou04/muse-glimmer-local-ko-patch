@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "Muse-Glimmer 1.5 무검열 로컬 AI (사이드 패널)",
+  "version": "1.1.0",
+  "description": "내 PC 로컬 Muse-Glimmer-1.5-30B(127.0.0.1:8080)와 연결해 마크다운 채팅, 브라우저 자동 조작(요소 번호·클릭·입력·승인 팝업), 유튜브 요약, 답글 3톤, 이미지 분석을 100% 오프라인으로 처리합니다.",
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "storage",
+    "declarativeNetRequest"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "local_muse_origin",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_title": "Muse-Glimmer 1.5 로컬 AI 사이드 패널 열기",
+    "default_icon": {
+      "128": "icon.png"
+    }
+  },
+  "icons": {
+    "128": "icon.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

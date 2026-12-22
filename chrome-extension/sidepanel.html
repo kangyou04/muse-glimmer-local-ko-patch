@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muse-Glimmer 1.5 로컬 AI</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot" id="statusDot" title="로컬 서버 상태"></span>
+        <div class="brand-text">
+          <div class="title-row">
+            <span class="title">Muse 1.5</span>
+            <select id="roleSelect" class="role-select" title="AI 역할(모드) 선택">
+              <option value="assistant">🤖 일반 비서</option>
+              <option value="translator">🌐 번역가</option>
+              <option value="creator">🎬 SNS·대본 작가</option>
+              <option value="developer">💻 개발자</option>
+              <option value="prompt">🎨 ComfyUI 프롬프트</option>
+              <option value="uncensored">🔓 무제한 창작</option>
+            </select>
+          </div>
+          <div class="subtitle" id="statusText">로컬 서버 확인 중...</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnHistory" class="icon-btn" title="저장된 대화 기록">🕘</button>
+        <button id="btnExport" class="icon-btn" title="현재 대화를 마크다운(.md)으로 저장">⬇</button>
+        <button id="btnSettings" class="icon-btn" title="설정">⚙️</button>
+        <button id="btnClear" class="icon-btn primary-outline" title="새 대화 시작">+ 새 대화</button>
+      </div>
+    </header>
+
+    <!-- 원클릭 빠른 작업 (채팅 + 브라우저 조작 통합) -->
+    <section id="quickBar" class="quick-bar">
+      <button class="chip" id="qaSummarize">📄 페이지 요약</button>
+      <button class="chip" id="qaYoutube">📺 유튜브 요약</button>
+      <button class="chip" id="qaReply">💬 답글 3톤</button>
+      <button class="chip" id="qaTranslate">🌐 번역</button>
+      <button class="chip" id="qaVision">📸 화면 분석</button>
+      <button class="chip" id="qaPrompt">🎨 프롬프트</button>
+      <button class="chip" id="btnToggleMarks" title="현재 웹페이지 조작 요소에 [1]~[70] 번호 표시">🔢 번호 표시</button>
+    </section>
+
+    <!-- 대화 영역 -->
+    <main id="messages" class="messages"></main>
+
+    <!-- 첨부 미리보기 (화면 캡처 / 페이지 본문 / 로컬 파일) -->
+    <div id="attachBar" class="attach-bar hidden"></div>
+
+    <!-- 드래그 앤 드롭 오버레이 -->
+    <div id="dropOverlay" class="drop-overlay hidden">
+      <div class="drop-box">📂 이미지나 텍스트 파일을 여기에 놓으세요</div>
+    </div>
+
+    <!-- 대화 기록 모달 -->
+    <div id="historyModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span>🕘 저장된 대화 기록</span>
+          <button class="modal-close" id="btnCloseHistory">✕</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </div>
+
+    <!-- 설정 모달 -->
+    <div id="settingsModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span>⚙️ Muse-Glimmer 1.5 확장 설정</span>
+          <button class="modal-close" id="btnCloseSettings">✕</button>
+        </div>
+        <div class="settings-body">
+          <label class="field">
+            <span>로컬 서버 주소</span>
+            <input type="text" id="setApiBase" placeholder="http://127.0.0.1:8080" />
+          </label>
+          <label class="field">
+            <span>추가 시스템 지침 (선택, 모든 역할 뒤에 덧붙임)</span>
+            <textarea id="setCustomPrompt" rows="3" placeholder="예: 답변은 항상 핵심 3줄로 먼저 요약해줘."></textarea>
+          </label>
+          <div class="settings-actions">
+            <button id="btnSaveSettings" class="send-btn">설정 저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 브라우저 조작 실행 전 승인 모달 -->
+    <div id="approvalModal" class="modal hidden">
+      <div class="modal-card approval-card">
+        <div class="modal-head">
+          <span>🛡️ 브라우저 조작 실행 승인</span>
+          <span id="approvalDangerBadge" class="danger-badge hidden">주의 동작</span>
+        </div>
+        <div class="approval-body">
+          <div id="approvalActionText" class="approval-action"></div>
+          <div id="approvalReasonText" class="approval-reason"></div>
+          <div class="approval-actions">
+            <button id="btnApproveDeny" class="stop-btn">⛔ 거부 및 중지</button>
+            <button id="btnApproveAllow" class="send-btn">✅ 실행 허용</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 입력 영역 -->
+    <footer class="composer">
+      <div class="tool-row">
+        <button id="btnCapture" class="tool-btn" title="현재 보고 있는 화면 캡처 첨부">📸 화면</button>
+        <button id="btnReadPage" class="tool-btn" title="현재 페이지 본문 텍스트 첨부">📄 글</button>
+        <button id="btnSelection" class="tool-btn" title="페이지에서 드래그한 텍스트 첨부">✂️ 선택</button>
+        <button id="btnFile" class="tool-btn" title="이미지·텍스트 파일 첨부">📎 파일</button>
+        <input type="file" id="fileInput" class="hidden" accept="image/*,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.log" />
+        <label class="think-toggle" title="체크 해제 시 결제·삭제·전송 등 위험 동작만 승인 팝업이 뜹니다">
+          <input type="checkbox" id="chkApproveEvery" checked />
+          <span>매 단계 승인</span>
+        </label>
+        <label class="think-toggle" title="추론 과정(Thinking) 사용 여부">
+          <input type="checkbox" id="chkThinking" checked />
+          <span>깊은 추론</span>
+        </label>
+      </div>
+      <div class="input-row">
+        <textarea id="input" rows="2" placeholder="질문하거나 브라우저 작업을 시키세요... (예: 검색창에 날씨 검색해줘 / 36번 클릭해줘)"></textarea>
+        <button id="btnSend" class="send-btn">전송</button>
+        <button id="btnStop" class="stop-btn hidden">중지</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="agent.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

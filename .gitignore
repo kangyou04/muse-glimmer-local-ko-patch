@@ -1,0 +1,7 @@
+llama-cpp/
+models/
+webui-ko/
+_downloads/
+*.gguf
+*.zip
+*.log
